@@ -197,30 +197,217 @@
     });
   });
 
-  /* ---------- PROJECT STREAM: lazy report viewers + drag to browse ---------- */
+  /* ---------- PROJECT REPORTS: in-page, view-only PDF rendering (no download, no external links) ---------- */
   ready(function () {
     var track = document.getElementById('projectTrack');
     if (!track) return;
 
-    /* load each embedded viewer only when it nears the screen */
-    var frames = track.querySelectorAll('iframe[data-src]');
-    function load(f) { if (f.dataset.src) { f.src = f.dataset.src; f.removeAttribute('data-src'); } }
-    if ('IntersectionObserver' in window) {
-      var fio = new IntersectionObserver(function (entries) {
-        entries.forEach(function (en) {
-          if (en.isIntersecting) { load(en.target); fio.unobserve(en.target); }
-        });
-      }, { rootMargin: '0px 400px 400px 400px' });
-      frames.forEach(function (f) { fio.observe(f); });
-    } else {
-      frames.forEach(load);
+    var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+    var libPromise = null;
+    var docCache = {};
+
+    function loadLib() {
+      if (libPromise) return libPromise;
+      libPromise = new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = PDFJS + 'pdf.min.js';
+        s.onload = function () {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
+          resolve(window.pdfjsLib);
+        };
+        s.onerror = function () { libPromise = null; reject(new Error('viewer library failed')); };
+        document.head.appendChild(s);
+      });
+      return libPromise;
     }
 
-    /* mouse drag (touch and trackpad already scroll natively) */
+    function sourcesFor(card) {
+      var list = [card.getAttribute('data-pdf'), card.getAttribute('data-pdf-fallback')];
+      return list.filter(Boolean);
+    }
+    function getDoc(card) {
+      var key = card.getAttribute('data-pdf');
+      if (docCache[key]) return docCache[key];
+      var urls = sourcesFor(card);
+      docCache[key] = loadLib().then(function (lib) {
+        function attempt(i) {
+          return lib.getDocument({ url: urls[i] }).promise.catch(function (err) {
+            if (i + 1 < urls.length) return attempt(i + 1);
+            throw err;
+          });
+        }
+        return attempt(0);
+      });
+      docCache[key].catch(function () { delete docCache[key]; });
+      return docCache[key];
+    }
+
+    function renderPage(doc, num, canvas, cssWidth) {
+      return doc.getPage(num).then(function (page) {
+        var base = page.getViewport({ scale: 1 });
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var scale = cssWidth / base.width;
+        var vp = page.getViewport({ scale: scale * dpr });
+        canvas.width = Math.floor(vp.width);
+        canvas.height = Math.floor(vp.height);
+        canvas.style.width = Math.floor(vp.width / dpr) + 'px';
+        canvas.style.height = Math.floor(vp.height / dpr) + 'px';
+        return page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+      });
+    }
+
+    function blockSave(el) {
+      el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      el.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    }
+
+    /* ----- card previews (page 1), rendered when near the screen ----- */
+    var cards = Array.prototype.slice.call(track.querySelectorAll('.proj-card[data-pdf]'));
+    function renderPreview(card) {
+      var box = card.querySelector('.deck-preview');
+      var canvas = box && box.querySelector('canvas');
+      var status = box && box.querySelector('.deck-status');
+      if (!box || !canvas) return;
+      blockSave(canvas);
+      getDoc(card).then(function (doc) {
+        return renderPage(doc, 1, canvas, Math.max(box.clientWidth - 2, 200));
+      }).then(function () {
+        box.classList.add('is-ready');
+      }).catch(function (err) {
+        console.error('Report preview error:', err);
+        if (status) status.textContent = 'Preview unavailable right now. Select "View report" to try again.';
+      });
+    }
+    if ('IntersectionObserver' in window) {
+      var pio = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) { renderPreview(en.target); pio.unobserve(en.target); }
+        });
+      }, { rootMargin: '0px 400px' });
+      cards.forEach(function (c) { pio.observe(c); });
+    } else {
+      cards.forEach(renderPreview);
+    }
+
+    /* ----- full viewer ----- */
+    var modal = document.getElementById('reportModal');
+    var body = document.getElementById('reportModalBody');
+    var pages = document.getElementById('reportPages');
+    var msg = document.getElementById('reportModalMsg');
+    var heading = document.getElementById('reportModalTitle');
+    var counter = document.getElementById('reportModalPage');
+    var closeBtn = document.getElementById('reportModalClose');
+    var current = null, token = 0, lastTrigger = null, pageIO = null, total = 0;
+
+    function pageWidth() { return Math.min(body.clientWidth - 24, 900); }
+
+    function buildPages(doc, myToken) {
+      pages.innerHTML = '';
+      if (pageIO) pageIO.disconnect();
+      total = doc.numPages;
+      counter.textContent = 'Page 1 / ' + total;
+      var width = pageWidth();
+      doc.getPage(1).then(function (first) {
+        if (myToken !== token) return;
+        var base = first.getViewport({ scale: 1 });
+        var ratio = base.height / base.width;
+        pageIO = new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) {
+            if (!en.isIntersecting) return;
+            var wrap = en.target;
+            pageIO.unobserve(wrap);
+            var canvas = document.createElement('canvas');
+            blockSave(canvas);
+            renderPage(doc, Number(wrap.getAttribute('data-page')), canvas, width).then(function () {
+              if (myToken !== token) return;
+              wrap.style.height = '';
+              wrap.appendChild(canvas);
+            }).catch(function (err) { console.error('Page render error:', err); });
+          });
+        }, { root: body, rootMargin: '800px 0px' });
+        for (var i = 1; i <= total; i++) {
+          var wrap = document.createElement('div');
+          wrap.className = 'report-page';
+          wrap.setAttribute('data-page', i);
+          wrap.style.width = width + 'px';
+          wrap.style.height = Math.round(width * ratio) + 'px';
+          pages.appendChild(wrap);
+          pageIO.observe(wrap);
+        }
+      });
+    }
+
+    function updateCounter() {
+      var wraps = pages.children;
+      var top = body.getBoundingClientRect().top + body.clientHeight * 0.35;
+      var n = 1;
+      for (var i = 0; i < wraps.length; i++) {
+        if (wraps[i].getBoundingClientRect().bottom > top) { n = i + 1; break; }
+        n = i + 1;
+      }
+      if (total) counter.textContent = 'Page ' + n + ' / ' + total;
+    }
+    body.addEventListener('scroll', updateCounter, { passive: true });
+
+    function openViewer(card, trigger) {
+      lastTrigger = trigger;
+      current = card;
+      token++;
+      var myToken = token;
+      heading.textContent = card.getAttribute('data-title') || 'Report';
+      counter.textContent = '';
+      pages.innerHTML = '';
+      msg.textContent = 'Loading report…';
+      body.scrollTop = 0;
+      modal.hidden = false;
+      document.body.classList.add('modal-open');
+      closeBtn.focus();
+      getDoc(card).then(function (doc) {
+        if (myToken !== token) return;
+        msg.textContent = '';
+        buildPages(doc, myToken);
+      }).catch(function (err) {
+        console.error('Report viewer error:', err);
+        if (myToken === token) msg.textContent = 'This report could not be loaded right now. Please try again, or contact mark.recio@marec.site.';
+      });
+    }
+    function closeViewer() {
+      if (modal.hidden) return;
+      modal.hidden = true;
+      token++;
+      current = null;
+      total = 0;
+      if (pageIO) pageIO.disconnect();
+      pages.innerHTML = '';
+      document.body.classList.remove('modal-open');
+      if (lastTrigger) lastTrigger.focus();
+    }
+
+    track.querySelectorAll('[data-open-report]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var card = btn.closest('.proj-card');
+        if (card) openViewer(card, btn);
+      });
+    });
+    closeBtn.addEventListener('click', closeViewer);
+    modal.addEventListener('click', function (e) { if (e.target === modal) closeViewer(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeViewer(); });
+
+    var rt = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(rt);
+      rt = setTimeout(function () {
+        if (current && !modal.hidden) {
+          var card = current, myToken = ++token;
+          getDoc(card).then(function (doc) { if (myToken === token) buildPages(doc, myToken); });
+        }
+      }, 250);
+    }, { passive: true });
+
+    /* ----- mouse drag to browse (touch and trackpad scroll natively) ----- */
     var down = false, moved = false, startX = 0, startLeft = 0;
     track.addEventListener('pointerdown', function (e) {
       if (e.pointerType !== 'mouse' || e.button !== 0) return;
-      if (e.target.closest && e.target.closest('iframe')) return;
       down = true; moved = false; startX = e.clientX; startLeft = track.scrollLeft;
     });
     window.addEventListener('pointermove', function (e) {
@@ -238,7 +425,6 @@
     window.addEventListener('pointercancel', endDrag);
     track.addEventListener('dragstart', function (e) { e.preventDefault(); });
 
-    /* keyboard browsing */
     track.addEventListener('keydown', function (e) {
       if (e.target !== track) return;
       var card = track.querySelector('.proj-card');
