@@ -197,6 +197,57 @@
     });
   });
 
+  /* ---------- PROJECT STREAM: lazy report viewers + drag to browse ---------- */
+  ready(function () {
+    var track = document.getElementById('projectTrack');
+    if (!track) return;
+
+    /* load each embedded viewer only when it nears the screen */
+    var frames = track.querySelectorAll('iframe[data-src]');
+    function load(f) { if (f.dataset.src) { f.src = f.dataset.src; f.removeAttribute('data-src'); } }
+    if ('IntersectionObserver' in window) {
+      var fio = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) { load(en.target); fio.unobserve(en.target); }
+        });
+      }, { rootMargin: '0px 400px 400px 400px' });
+      frames.forEach(function (f) { fio.observe(f); });
+    } else {
+      frames.forEach(load);
+    }
+
+    /* mouse drag (touch and trackpad already scroll natively) */
+    var down = false, moved = false, startX = 0, startLeft = 0;
+    track.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      if (e.target.closest && e.target.closest('iframe')) return;
+      down = true; moved = false; startX = e.clientX; startLeft = track.scrollLeft;
+    });
+    window.addEventListener('pointermove', function (e) {
+      if (!down) return;
+      var dx = e.clientX - startX;
+      if (!moved && Math.abs(dx) > 5) { moved = true; track.classList.add('is-dragging'); }
+      if (moved) track.scrollLeft = startLeft - dx;
+    });
+    function endDrag() {
+      if (!down) return;
+      down = false;
+      if (moved) setTimeout(function () { track.classList.remove('is-dragging'); }, 0);
+    }
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+    track.addEventListener('dragstart', function (e) { e.preventDefault(); });
+
+    /* keyboard browsing */
+    track.addEventListener('keydown', function (e) {
+      if (e.target !== track) return;
+      var card = track.querySelector('.proj-card');
+      var step = card ? card.getBoundingClientRect().width + 16 : track.clientWidth * 0.8;
+      if (e.key === 'ArrowRight') { e.preventDefault(); track.scrollBy({ left: step, behavior: REDUCE ? 'auto' : 'smooth' }); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); track.scrollBy({ left: -step, behavior: REDUCE ? 'auto' : 'smooth' }); }
+    });
+  });
+
   /* ---------- FOOTER YEAR ---------- */
   ready(function () {
     var y = document.getElementById('year');
