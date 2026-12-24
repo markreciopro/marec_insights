@@ -32,7 +32,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Fira+Code:wght@400;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=8">
+  <link rel="stylesheet" href="./style.css?v=9">
 
   <!-- Structured data -->
   <script type="application/ld+json">
@@ -648,7 +648,7 @@
         <h3 class="mono">See the 5 phases in an example</h3>
         <p class="body-muted sm">An illustrative engagement using sample data. Figures marked as assumptions are not client results.</p>
         <div id="projectTrack">
-          <article class="proj-card border-teal" data-pdf="MAREC_5_Phase_Deck_explained.pdf" data-pdf-fallback="MAREC_all_phases_deck.pdf">
+          <article class="proj-card border-teal" data-title="5-Phase Engagement Walkthrough" data-pdf="MAREC_5_Phase_Deck_explained.pdf" data-pdf-fallback="MAREC_all_phases_deck.pdf">
             <header class="proj-header">
               <h3 class="mono">5-Phase Engagement Walkthrough</h3>
               <span class="proj-tag tag-analytics">ILLUSTRATIVE EXAMPLE</span>
@@ -665,19 +665,6 @@
         </div>
       </div>
 
-      <div class="report-modal" id="reportModal" hidden role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
-        <div class="report-modal-panel">
-          <div class="report-modal-bar">
-            <h3 class="mono" id="reportModalTitle">Report</h3>
-            <span class="report-modal-page mono" id="reportModalPage" aria-live="polite"></span>
-            <button type="button" class="report-modal-close" id="reportModalClose" aria-label="Close report viewer">&times;</button>
-          </div>
-          <div class="report-modal-body" id="reportModalBody" tabindex="0">
-            <p class="report-modal-msg" id="reportModalMsg" role="status"></p>
-            <div class="report-pages" id="reportPages"></div>
-          </div>
-        </div>
-      </div>
     </section>
 
     <!-- AI SAFETY -->
@@ -977,6 +964,20 @@
     </footer>
   </main>
 
-  <script src="./script.js?v=8" defer></script>
+  <div class="report-modal" id="reportModal" hidden role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
+        <div class="report-modal-panel">
+          <div class="report-modal-bar">
+            <h3 class="mono" id="reportModalTitle">Report</h3>
+            <span class="report-modal-page mono" id="reportModalPage" aria-live="polite"></span>
+            <button type="button" class="report-modal-close" id="reportModalClose" aria-label="Close report viewer">&times;</button>
+          </div>
+          <div class="report-modal-body" id="reportModalBody" tabindex="0">
+            <p class="report-modal-msg" id="reportModalMsg" role="status"></p>
+            <div class="report-pages" id="reportPages"></div>
+          </div>
+        </div>
+      </div>
+
+  <script src="./script.js?v=9" defer></script>
 </body>
 </html>
