@@ -275,7 +275,7 @@
         box.classList.add('is-ready');
       }).catch(function (err) {
         console.error('Report preview error:', err);
-        if (status) status.textContent = 'Preview unavailable right now. Select "View report" to try again.';
+        if (status) status.textContent = 'Preview unavailable right now. Select "View slides" to try again.';
       });
     }
     if ('IntersectionObserver' in window) {
@@ -403,35 +403,6 @@
         }
       }, 250);
     }, { passive: true });
-
-    /* ----- mouse drag to browse (touch and trackpad scroll natively) ----- */
-    var down = false, moved = false, startX = 0, startLeft = 0;
-    track.addEventListener('pointerdown', function (e) {
-      if (e.pointerType !== 'mouse' || e.button !== 0) return;
-      down = true; moved = false; startX = e.clientX; startLeft = track.scrollLeft;
-    });
-    window.addEventListener('pointermove', function (e) {
-      if (!down) return;
-      var dx = e.clientX - startX;
-      if (!moved && Math.abs(dx) > 5) { moved = true; track.classList.add('is-dragging'); }
-      if (moved) track.scrollLeft = startLeft - dx;
-    });
-    function endDrag() {
-      if (!down) return;
-      down = false;
-      if (moved) setTimeout(function () { track.classList.remove('is-dragging'); }, 0);
-    }
-    window.addEventListener('pointerup', endDrag);
-    window.addEventListener('pointercancel', endDrag);
-    track.addEventListener('dragstart', function (e) { e.preventDefault(); });
-
-    track.addEventListener('keydown', function (e) {
-      if (e.target !== track) return;
-      var card = track.querySelector('.proj-card');
-      var step = card ? card.getBoundingClientRect().width + 16 : track.clientWidth * 0.8;
-      if (e.key === 'ArrowRight') { e.preventDefault(); track.scrollBy({ left: step, behavior: REDUCE ? 'auto' : 'smooth' }); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); track.scrollBy({ left: -step, behavior: REDUCE ? 'auto' : 'smooth' }); }
-    });
   });
 
   /* ---------- FOOTER YEAR ---------- */
