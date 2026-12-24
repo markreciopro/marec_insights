@@ -283,7 +283,7 @@
         entries.forEach(function (en) {
           if (en.isIntersecting) { renderPreview(en.target); pio.unobserve(en.target); }
         });
-      }, { rootMargin: '0px 400px' });
+      }, { rootMargin: '900px 0px' });
       cards.forEach(function (c) { pio.observe(c); });
     } else {
       cards.forEach(renderPreview);
@@ -299,7 +299,8 @@
     var closeBtn = document.getElementById('reportModalClose');
     var current = null, token = 0, lastTrigger = null, pageIO = null, total = 0;
 
-    function pageWidth() { return Math.min(body.clientWidth - 24, 900); }
+    // Fit a whole 16:9 slide on screen.
+    function pageWidth() { return Math.max(280, Math.min(body.clientWidth - 24, 1200, (body.clientHeight - 40) * 16 / 9)); }
 
     function buildPages(doc, myToken) {
       pages.innerHTML = '';
@@ -324,7 +325,7 @@
               wrap.appendChild(canvas);
             }).catch(function (err) { console.error('Page render error:', err); });
           });
-        }, { root: body, rootMargin: '800px 0px' });
+        }, { root: body, rootMargin: '300px 0px' });
         for (var i = 1; i <= total; i++) {
           var wrap = document.createElement('div');
           wrap.className = 'report-page';
