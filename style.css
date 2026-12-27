@@ -469,3 +469,9 @@ body.modal-open { overflow: hidden; }
 .walkthrough .deck-preview { width: 100%; }
 @media print { .walkthrough .deck-preview { display: none; } }
 .walkthrough .deck-preview { height: auto; aspect-ratio: 16 / 9; }
+
+/* Polish */
+h1, h2, h3 { text-wrap: balance; }
+p, li { text-wrap: pretty; }
+.sm-btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+@media (max-width: 600px) { .cta-row .btn { width: 100%; justify-content: center; text-align: center; } }
