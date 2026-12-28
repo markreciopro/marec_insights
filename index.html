@@ -32,7 +32,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Fira+Code:wght@400;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=10">
+  <link rel="stylesheet" href="./style.css?v=11">
 
   <!-- Structured data -->
   <script type="application/ld+json">
@@ -637,16 +637,42 @@
           </ul>
         </li>
       </ol>
+          <div class="big-picture mt-24" id="big-picture">
+        <h3 class="mono">The big picture</h3>
+        <p class="body-muted sm">From a concern to a tested decision in five steps. Illustrative example using sample data.</p>
+        <ol class="bp-grid">
+          <li class="bp-step"><h4 class="mono">1. Frame</h4><p><strong>Ask one clear question.</strong></p><p class="body-muted sm">Set the owner, target and hypothesis.</p><p class="bp-result sm">Test plan</p></li>
+          <li class="bp-step"><h4 class="mono">2. Baseline</h4><p><strong>Know the starting point.</strong></p><p class="body-muted sm">Clean and mask records.</p><p class="bp-result sm">Baseline</p></li>
+          <li class="bp-step"><h4 class="mono">3. Diagnose</h4><p><strong>Separate proof from guesswork.</strong></p><p class="body-muted sm">Compare properties and check the hypothesis.</p><p class="bp-result sm">Not testable yet</p></li>
+          <li class="bp-step"><h4 class="mono">4. Decide</h4><p><strong>Choose before spending.</strong></p><p class="body-muted sm">Rank options and cost them.</p><p class="bp-result sm">Fix first, pilot waits</p></li>
+          <li class="bp-step"><h4 class="mono">5. Monitor</h4><p><strong>Check what happens.</strong></p><p class="body-muted sm">Track measures and re-test.</p><p class="bp-result sm">Planned: go, fix or hold at day 90</p></li>
+        </ol>
+        <p class="bp-line">Fix the record. Test the idea. Then decide.</p>
+      </div>
           <div class="walkthrough mt-24" id="walkthrough">
         <h3 class="mono">See the 5 phases in an example</h3>
         <p class="body-muted sm">An illustrative engagement using sample data. Figures marked as assumptions are not client results.</p>
         <div id="projectTrack">
-          <article class="proj-card border-teal" data-title="5-Phase Engagement Walkthrough" data-pdf="MAREC_5_Phase_Deck_explained.pdf" data-pdf-fallback="MAREC_all_phases_deck.pdf">
+          <article class="proj-card border-teal" data-title="5-Phase Engagement Walkthrough" data-pdf="MAREC_5_Phases_Big_Picture.pdf" data-pdf-fallback="MAREC_5_Phase_Deck_explained.pdf">
             <header class="proj-header">
               <h3 class="mono">5-Phase Engagement Walkthrough</h3>
               <span class="proj-tag tag-analytics">ILLUSTRATIVE EXAMPLE</span>
             </header>
             <button type="button" class="deck-preview" data-open-report aria-label="View the 5-phase walkthrough">
+              <span class="deck-status" role="status">Loading preview&hellip;</span>
+              <canvas aria-hidden="true"></canvas>
+              <span class="deck-cta" aria-hidden="true">View slides</span>
+            </button>
+            <footer class="project-actions">
+              <button type="button" class="btn-outline" data-open-report>View all slides &rarr;</button>
+            </footer>
+          </article>
+          <article class="proj-card border-teal" data-title="Full 5-Phase Reference" data-pdf="MAREC_5_Phases_Full.pdf">
+            <header class="proj-header">
+              <h3 class="mono">Full 5-Phase Reference</h3>
+              <span class="proj-tag tag-analytics">ILLUSTRATIVE EXAMPLE</span>
+            </header>
+            <button type="button" class="deck-preview" data-open-report aria-label="View the full 5-phase reference">
               <span class="deck-status" role="status">Loading preview&hellip;</span>
               <canvas aria-hidden="true"></canvas>
               <span class="deck-cta" aria-hidden="true">View slides</span>
@@ -971,6 +997,6 @@
         </div>
       </div>
 
-  <script src="./script.js?v=10" defer></script>
+  <script src="./script.js?v=11" defer></script>
 </body>
 </html>
