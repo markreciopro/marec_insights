@@ -64,7 +64,7 @@
 
     var submitBtn = document.getElementById('submitBtn');
     var statusMsg = document.getElementById('formStatusMsg');
-    var honeypot = document.getElementById('company');
+    var honeypot = document.getElementById('hpCheck');
     var defaultStatus = statusMsg ? statusMsg.textContent : '';
     var resetTimer = null;
 
@@ -72,6 +72,25 @@
       if (!statusMsg) return;
       statusMsg.textContent = text;
       statusMsg.style.color = color || '';
+    }
+
+    /* If sending fails, offer the same inquiry as a ready-to-send email so nothing is lost. */
+    function offerEmail() {
+      if (!statusMsg) return;
+      var data = new FormData(form);
+      var lines = [
+        'Name: ' + data.get('visitor_name'),
+        'Email: ' + data.get('email'),
+        'Exploring: ' + data.get('exploring'),
+        'Organization type: ' + data.get('property_type'),
+        '',
+        String(data.get('message') || '').slice(0, 1500)
+      ];
+      var link = document.createElement('a');
+      link.href = 'mailto:mark.recio@marec.site?subject=' + encodeURIComponent('New MAREC Insights Inquiry') +
+        '&body=' + encodeURIComponent(lines.join('\n'));
+      link.textContent = 'Email this inquiry to mark.recio@marec.site';
+      statusMsg.append(' ', link);
     }
 
     form.addEventListener('submit', function (e) {
@@ -86,12 +105,17 @@
       submitBtn.disabled = true;
       setStatus('Sending…');
 
+      var controller = 'AbortController' in window ? new AbortController() : null;
+      var timeout = controller ? setTimeout(function () { controller.abort(); }, 20000) : null;
+
       fetch(form.action, {
+        signal: controller ? controller.signal : undefined,
         method: 'POST',
         body: new FormData(form),
         headers: { Accept: 'application/json' }
       })
         .then(function (response) {
+          clearTimeout(timeout);
           if (!response.ok) {
             return response.json().catch(function () { return {}; }).then(function (data) {
               var msg = data && data.errors && data.errors.map(function (er) { return er.message; }).join(', ');
@@ -110,10 +134,12 @@
           }, 6000);
         })
         .catch(function (error) {
+          clearTimeout(timeout);
           console.error('Submission error:', error);
           submitBtn.innerHTML = originalBtnHTML;
           submitBtn.disabled = false;
-          setStatus('Submission failed. Email directly at mark.recio@marec.site.', '#E8803A');
+          setStatus('Your inquiry was not sent.', '#E8803A');
+          offerEmail();
         });
     });
   });
@@ -203,6 +229,7 @@
     if (!track) return;
 
     var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+    var FONTS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/';
     var libPromise = null;
     var docCache = {};
 
@@ -239,7 +266,7 @@
       var urls = sourcesFor(card);
       docCache[key] = loadLib().then(function (lib) {
         function attempt(i) {
-          return lib.getDocument({ url: urls[i] }).promise.catch(function (err) {
+          return lib.getDocument({ url: urls[i], standardFontDataUrl: FONTS }).promise.catch(function (err) {
             if (i + 1 < urls.length) return attempt(i + 1);
             throw err;
           });
@@ -403,7 +430,14 @@
     });
     closeBtn.addEventListener('click', closeViewer);
     modal.addEventListener('click', function (e) { if (e.target === modal) closeViewer(); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeViewer(); });
+    document.addEventListener('keydown', function (e) {
+      if (modal.hidden) return;
+      if (e.key === 'Escape') { closeViewer(); return; }
+      if (e.key !== 'Tab') return;
+      var next = document.activeElement === closeBtn ? body : closeBtn;
+      e.preventDefault();
+      next.focus();
+    });
 
     var rt = null;
     window.addEventListener('resize', function () {
