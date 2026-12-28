@@ -206,17 +206,25 @@
     var libPromise = null;
     var docCache = {};
 
+    var CDNS = [PDFJS, 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/'];
     function loadLib() {
       if (libPromise) return libPromise;
       libPromise = new Promise(function (resolve, reject) {
-        var s = document.createElement('script');
-        s.src = PDFJS + 'pdf.min.js';
-        s.onload = function () {
-          window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
-          resolve(window.pdfjsLib);
-        };
-        s.onerror = function () { libPromise = null; reject(new Error('viewer library failed')); };
-        document.head.appendChild(s);
+        function load(i) {
+          var s = document.createElement('script');
+          s.src = CDNS[i] + 'pdf.min.js';
+          s.onload = function () {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = CDNS[i] + 'pdf.worker.min.js';
+            resolve(window.pdfjsLib);
+          };
+          s.onerror = function () {
+            s.remove();
+            if (i + 1 < CDNS.length) return load(i + 1);
+            libPromise = null; reject(new Error('viewer library failed'));
+          };
+          document.head.appendChild(s);
+        }
+        load(0);
       });
       return libPromise;
     }
@@ -275,7 +283,10 @@
         box.classList.add('is-ready');
       }).catch(function (err) {
         console.error('Report preview error:', err);
-        if (status) status.textContent = 'Preview unavailable right now. Select "View slides" to try again.';
+        if (!status) return;
+        status.textContent = err && err.name === 'MissingPDFException'
+          ? 'Slide file not found: ' + card.getAttribute('data-pdf') + '. Upload it next to index.html.'
+          : 'Preview unavailable right now (' + ((err && err.message) || 'unknown error') + '). Select "View slides" to try again.';
       });
     }
     if ('IntersectionObserver' in window) {
