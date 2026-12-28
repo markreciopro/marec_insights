@@ -475,3 +475,11 @@ h1, h2, h3 { text-wrap: balance; }
 p, li { text-wrap: pretty; }
 .sm-btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 @media (max-width: 600px) { .cta-row .btn { width: 100%; justify-content: center; text-align: center; } }
+
+/* Big picture */
+.big-picture { max-width: 880px; margin-inline: auto; scroll-margin-top: 96px; }
+.bp-grid { list-style: none; margin: 16px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.bp-step { border: 1px solid rgba(34, 211, 238, 0.3); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; color: var(--lb-text-main); }
+.bp-step h4 { font-size: 0.85rem; color: var(--lb-turquoise-glow); }
+.bp-result { margin-top: auto; padding-top: 8px; border-top: 1px solid rgba(34, 211, 238, 0.2); }
+.bp-line { text-align: center; font-weight: 700; color: var(--lb-turquoise-glow); }
