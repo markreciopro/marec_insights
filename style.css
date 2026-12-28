@@ -483,3 +483,4 @@ p, li { text-wrap: pretty; }
 .bp-step h4 { font-size: 0.85rem; color: var(--lb-turquoise-glow); }
 .bp-result { margin-top: auto; padding-top: 8px; border-top: 1px solid rgba(34, 211, 238, 0.2); }
 .bp-line { text-align: center; font-weight: 700; color: var(--lb-turquoise-glow); }
+#studio { scroll-margin-top: 96px; }
